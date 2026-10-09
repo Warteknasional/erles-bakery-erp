@@ -1,0 +1,26 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 1. Pelacakan Status Pesanan Publik (Realtime Order Tracking di Mobile)
+    // Skema dokumen: kode_pesanan, status, payment_status, total_price, updated_at
+    // - Publik dapat membaca status pesanan untuk fitur pelacakan instan
+    // - Klien mobile dilarang memodifikasi data (write ditolak, hanya via Firebase Admin SDK)
+    match /order_status/{kode_pesanan} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // 2. Profil Pengguna Aplikasi Mobile
+    // Skema dokumen: name, phone, created_at
+    // - Pengguna hanya dapat membaca dan menulis dokumen mereka sendiri
+    match /users/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+
+    // 3. Fallback keamanan: Tolak seluruh akses ke koleksi/dokumen lainnya
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -37,3 +37,10 @@ backend/.phpunit.cache/
 # Database
 *.sqlite
 *.sqlite-journal
+
+# Cloud & Mobile Secrets
+*service-account*.json
+*serviceAccount*.json
+*firebase-adminsdk*.json
+google-services.json
+cloud/.env

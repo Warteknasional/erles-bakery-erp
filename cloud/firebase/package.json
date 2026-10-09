@@ -1,0 +1,14 @@
+{
+  "name": "erles-cloud-firebase",
+  "version": "1.0.0",
+  "description": "Firestore seeder script for Erles Bakery ERP mobile order tracking",
+  "main": "seed-firestore.js",
+  "scripts": {
+    "seed": "node seed-firestore.js",
+    "seed:dry": "node seed-firestore.js --dry"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.0.0",
+    "mysql2": "^3.12.0"
+  }
+}
