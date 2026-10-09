@@ -18,6 +18,7 @@ class Customer extends Model
         'notes',
         'total_orders',
         'total_spent',
+        'firebase_uid',
     ];
 
     protected function casts(): array

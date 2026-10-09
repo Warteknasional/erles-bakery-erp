@@ -52,8 +52,8 @@ cmd_dev() {
   # 4. Wait for DB to be healthy
   echo -e "${YELLOW}[4/6]${NC} Waiting for database to be ready..."
   RETRIES=30
-  until docker compose exec -T db pg_isready -U postgres -d erles_bakery > /dev/null 2>&1 || [ $RETRIES -eq 0 ]; do
-    echo -e "  Waiting for PostgreSQL... (${RETRIES} retries left)"
+  until docker compose exec -T db mysqladmin ping -h localhost -uroot -proot > /dev/null 2>&1 || [ $RETRIES -eq 0 ]; do
+    echo -e "  Waiting for MySQL... (${RETRIES} retries left)"
     RETRIES=$((RETRIES - 1))
     sleep 2
   done
@@ -90,7 +90,8 @@ cmd_dev() {
   echo -e "  ${BOLD}Health Check:${NC}  http://localhost:${CYAN}8000${NC}/api/health"
   echo -e "  ${BOLD}Admin Panel:${NC}   http://localhost:${CYAN}5174${NC}"
   echo -e "  ${BOLD}Public Site:${NC}   http://localhost:${CYAN}5173${NC}"
-  echo -e "  ${BOLD}PostgreSQL:${NC}    localhost:${CYAN}5432${NC} (internal)"
+  echo -e "  ${BOLD}MySQL:${NC}         localhost:${CYAN}3306${NC} (internal)"
+  echo -e "  ${BOLD}phpMyAdmin:${NC}    http://localhost:${CYAN}8081${NC}"
   echo ""
 }
 

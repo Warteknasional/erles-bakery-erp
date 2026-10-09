@@ -85,7 +85,22 @@ Script pintar `run.sh` ini bertindak sebagai **CLI task runner** dengan berbagai
 | **Health Check** | http://localhost:8000/api/health |
 | **Admin Panel**  | http://localhost:5174          |
 | **Website Publik** | http://localhost:5173        |
-| **PostgreSQL**   | localhost:5432                 |
+| **MySQL 8**      | localhost:3306                 |
+| **phpMyAdmin**   | http://localhost:8081          |
+
+### Database (MySQL 8 — Branch `uts-mysql`)
+
+Branch `uts-mysql` menggunakan **MySQL 8** sebagai database terpadu untuk Web ERP dan aplikasi mobile Android:
+
+- **Host**: `localhost` (eksternal) / `db` (internal Docker)
+- **Port**: `3306`
+- **Database**: `erles_bakery`
+- **User**: `erles`
+- **Password**: `erles123`
+- **Root Password**: `root`
+- **GUI (phpMyAdmin)**: [http://localhost:8081](http://localhost:8081)
+- **Reset & Seeding Database**: `./run.sh fresh` (atau `docker compose exec -T backend php artisan migrate:fresh --seed`)
+- **Catatan Branch**: Perubahan database ini berada pada branch `uts-mysql`. Untuk kembali ke stack PostgreSQL bawaan, jalankan `git checkout main`.
 
 ## Skema Database
 
@@ -158,8 +173,8 @@ docker compose exec backend php artisan <command>
 
 ## Teknologi
 
-- **Backend**: Laravel 13, PHP 8.2, Laravel Sanctum
-- **Database**: PostgreSQL 16
+- **Backend**: Laravel 13, PHP 8.4, Laravel Sanctum
+- **Database**: MySQL 8.0 (branch `uts-mysql`) / PostgreSQL 16 (branch `main`)
 - **Frontend Admin**: React 19, Vite, Axios, React Router, Lucide Icons
 - **Frontend Public**: React 19, Vite, Axios, React Router, Lucide Icons
 - **Orkestrasi**: Docker Compose
