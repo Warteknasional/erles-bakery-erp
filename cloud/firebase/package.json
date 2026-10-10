@@ -5,7 +5,8 @@
   "main": "seed-firestore.js",
   "scripts": {
     "seed": "node seed-firestore.js",
-    "seed:dry": "node seed-firestore.js --dry"
+    "seed:dry": "node seed-firestore.js --dry",
+    "set-status": "node set-status.js"
   },
   "dependencies": {
     "firebase-admin": "^13.0.0",
