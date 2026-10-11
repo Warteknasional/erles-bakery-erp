@@ -102,6 +102,26 @@ Branch `uts-mysql` menggunakan **MySQL 8** sebagai database terpadu untuk Web ER
 - **Reset & Seeding Database**: `./run.sh fresh` (atau `docker compose exec -T backend php artisan migrate:fresh --seed`)
 - **Catatan Branch**: Perubahan database ini berada pada branch `uts-mysql`. Untuk kembali ke stack PostgreSQL bawaan, jalankan `git checkout main`.
 
+## Notifikasi Pesanan & Sinkronisasi Firebase (FCM & Firestore)
+
+Fitur sinkronisasi status pesanan ke Google Cloud Firestore (`order_status/{kode_pesanan}`) dan push notifikasi FCM ke topic `order_{kode_pesanan}` berjalan otomatis via observer saat status pesanan atau pembayaran berubah.
+
+### Cara Menyalakan:
+1. Letakkan file credential service account Firebase di:
+   ```
+   cloud/firebase/service-account.json
+   ```
+2. Atur konfigurasi pada `backend/.env`:
+   ```env
+   FIREBASE_ENABLED=true
+   FIREBASE_CREDENTIALS=/var/www/html/cloud/firebase/service-account.json
+   ```
+3. Restart container backend:
+   ```bash
+   docker compose restart backend
+   ```
+*(Catatan: Jika `FIREBASE_ENABLED=false` atau credential belum ada, sistem otomatis melewati pengiriman dan mencatat info ke log tanpa mengganggu request/respons API).*
+
 ## Skema Database
 
 | Tabel                  | Deskripsi                                    |
