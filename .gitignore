@@ -44,3 +44,8 @@ backend/.phpunit.cache/
 *firebase-adminsdk*.json
 google-services.json
 cloud/.env
+cloud/firebase/service-account.json
+
+# Local sub-projects and tools
+mobile/
+anti-slop/
