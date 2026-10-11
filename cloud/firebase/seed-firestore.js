@@ -71,7 +71,11 @@ async function main() {
 
   // Live Seed Execution
   console.log('[3/3] Menginisialisasi Firebase Admin SDK...');
-  const credPath = (process.env.GOOGLE_APPLICATION_CREDENTIALS || '').trim().replace(/^"(.*)"$/, '$1');
+  let credPath = (process.env.GOOGLE_APPLICATION_CREDENTIALS || '').trim().replace(/^"(.*)"$/, '$1');
+  const fallbackKey = path.join(require('os').homedir(), 'keys', 'utspml-35739-firebase-adminsdk-fbsvc-afb03c6e72.json');
+  if ((!credPath || !fs.existsSync(credPath)) && fs.existsSync(fallbackKey)) {
+    credPath = fallbackKey;
+  }
   if (!credPath || !fs.existsSync(credPath)) {
     console.error(`  ✗ ERROR: File kredensial GOOGLE_APPLICATION_CREDENTIALS tidak ditemukan: "${credPath}"`);
     console.error('    Pastikan variabel GOOGLE_APPLICATION_CREDENTIALS diarahkan ke service account key JSON yang valid.');

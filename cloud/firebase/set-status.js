@@ -69,7 +69,7 @@ if (!VALID_STATUSES.includes(targetStatus)) {
 }
 
 async function main() {
-  const baseUrl = (process.env.BASE_URL || process.env.API_BASE_URL || 'http://localhost:8000/api').replace(/\/$/, '');
+  const baseUrl = (process.env.BASE_URL || process.env.API_BASE_URL || 'http://127.0.0.1:8000/api').replace(/\/$/, '');
   const adminEmail = process.env.ADMIN_EMAIL || 'admin@erlesbakery.com';
   const adminPassword = process.env.ADMIN_PASSWORD || 'password';
 
@@ -159,7 +159,11 @@ async function main() {
   // LANGKAH 2: CERMINKAN KE FIRESTORE (order_status/{kode_pesanan})
   // ────────────────────────────────────────────────────────────────
   console.log('[2/3] 🔥 Firestore   : Menginisialisasi Firebase Admin SDK...');
-  const credPath = (process.env.GOOGLE_APPLICATION_CREDENTIALS || '').trim().replace(/^"(.*)"$/, '$1');
+  let credPath = (process.env.GOOGLE_APPLICATION_CREDENTIALS || '').trim().replace(/^"(.*)"$/, '$1');
+  const fallbackKey = path.join(require('os').homedir(), 'keys', 'utspml-35739-firebase-adminsdk-fbsvc-afb03c6e72.json');
+  if ((!credPath || !fs.existsSync(credPath)) && fs.existsSync(fallbackKey)) {
+    credPath = fallbackKey;
+  }
   if (!credPath || !fs.existsSync(credPath)) {
     console.error(`  ✗ ERROR: File kredensial GOOGLE_APPLICATION_CREDENTIALS tidak ditemukan: "${credPath}"`);
     console.error('    Pastikan variabel GOOGLE_APPLICATION_CREDENTIALS telah diset ke service account key JSON.');
