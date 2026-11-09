@@ -3,14 +3,17 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\PaymentStoreRequest;
+use App\Http\Resources\OrderResource;
 use App\Http\Resources\PaymentResource;
 use App\Models\FinanceTransaction;
 use App\Models\Order;
 use App\Models\Payment;
+use App\Services\OrderNotifier;
 use App\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class PaymentController extends Controller
 {
@@ -190,5 +193,94 @@ class PaymentController extends Controller
         });
 
         return $this->success(null, 'Pembayaran berhasil dihapus.');
+    }
+
+    /**
+     * Public payment confirmation from mobile app or customer.
+     */
+    public function publicPay(Request $request, ?string $idOrCode = null): JsonResponse
+    {
+        $identifier = $idOrCode ?? $request->input('kode_pesanan') ?? $request->input('order_id');
+        if (!$identifier) {
+            return $this->error('Kode pesanan atau ID pesanan wajib disertakan.', 422);
+        }
+
+        $order = is_numeric($identifier)
+            ? Order::find($identifier)
+            : Order::where('kode_pesanan', $identifier)->first();
+
+        if (!$order) {
+            return $this->error('Pesanan tidak ditemukan.', 404);
+        }
+
+        $validated = $request->validate([
+            'nominal' => ['nullable', 'numeric', 'min:1'],
+            'metode' => ['nullable', 'string', Rule::in(['cash', 'tunai', 'transfer', 'transfer_bank', 'bank_transfer', 'qris', 'debit', 'kartu_kredit'])],
+            'tipe' => ['nullable', 'string', Rule::in(['dp', 'lunas', 'cicilan', 'pelunasan'])],
+            'catatan' => ['nullable', 'string', 'max:500'],
+            'bukti_bayar' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $currentPaid = (float) $order->payments()->sum('nominal');
+        $remaining = max(0, (float) $order->total_price - $currentPaid);
+        $nominal = isset($validated['nominal']) ? (float) $validated['nominal'] : $remaining;
+
+        if ($nominal <= 0 && $remaining <= 0) {
+            // Already paid, return success
+            $order->load(['payments', 'items.product', 'customer']);
+            return $this->success(
+                new OrderResource($order),
+                'Pesanan ini sudah lunas sebelumnya.'
+            );
+        }
+
+        if ($nominal > $remaining) {
+            $nominal = $remaining;
+        }
+
+        $metode = strtolower($validated['metode'] ?? 'qris');
+        $tipe = strtolower($validated['tipe'] ?? ($nominal >= (float) $order->total_price ? 'lunas' : 'dp'));
+        $catatan = $validated['catatan'] ?? 'Pembayaran dari Aplikasi Mobile';
+
+        DB::transaction(function () use ($order, $nominal, $metode, $tipe, $catatan, $request) {
+            $payment = Payment::create([
+                'order_id' => $order->id,
+                'user_id' => null,
+                'nominal' => $nominal,
+                'metode' => $metode,
+                'tipe' => $tipe,
+                'tanggal' => now()->toDateString(),
+                'catatan' => $catatan,
+                'bukti_bayar' => $request->input('bukti_bayar'),
+            ]);
+
+            $order->recalculatePaymentStatus();
+
+            FinanceTransaction::create([
+                'tipe' => 'pemasukan',
+                'nominal' => $nominal,
+                'kategori' => 'Penjualan',
+                'catatan' => "Pembayaran {$tipe} ({$metode}) pesanan {$order->kode_pesanan} via Mobile App",
+                'tanggal' => now()->toDateString(),
+                'user_id' => null,
+                'order_id' => $order->id,
+                'payment_id' => $payment->id,
+            ]);
+        });
+
+        $order->refresh();
+        $order->load(['payments', 'items.product', 'customer']);
+
+        try {
+            app(OrderNotifier::class)->syncStatus($order);
+        } catch (\Throwable $e) {
+            // Non-blocking
+        }
+
+        return $this->success(
+            new OrderResource($order),
+            'Pembayaran berhasil dicatat & disinkronkan ke Web Admin.',
+            201
+        );
     }
 }

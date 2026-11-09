@@ -40,43 +40,65 @@ Route::post('/orders', [OrderController::class, 'store'])->middleware('throttle:
 Route::post('/orders/pay', [PaymentController::class, 'publicPay'])->middleware('throttle:public-order');
 Route::post('/orders/{idOrCode}/pay', [PaymentController::class, 'publicPay'])->middleware('throttle:public-order');
 
-// Verifikasi & Dekripsi Pesanan dengan Kunci AES 16-Karakter
+// Verifikasi & Dekripsi Pesanan dengan Kunci AES 16-Karakter (Hanya butuh input Kunci AES)
 Route::post('/orders/verify-key', function (\Illuminate\Http\Request $request) {
-    $kode = $request->input('kode_pesanan');
     $key = $request->input('aes_key');
-    if (empty($kode) || empty($key)) {
-        return response()->json(['success' => false, 'message' => 'Kode pesanan dan Kunci AES wajib diisi'], 422);
+    $kode = $request->input('kode_pesanan');
+    if (empty($key)) {
+        return response()->json(['success' => false, 'message' => 'Kunci AES 16-karakter wajib diisi'], 422);
     }
-    if (strlen($key) !== 16) {
+    if (strlen(trim($key)) !== 16) {
         return response()->json(['success' => false, 'message' => 'Panjang Kunci AES wajib tepat 16 karakter (128-bit)!'], 422);
     }
-    $order = \App\Models\Order::where('kode_pesanan', $kode)->first();
-    if (!$order) {
-        return response()->json(['success' => false, 'message' => 'Pesanan tidak ditemukan'], 404);
+
+    $query = \App\Models\Order::query();
+    if (!empty($kode)) {
+        $query->where('kode_pesanan', $kode);
     }
-    $expectedKey = $order->aes_key ?? 'Qwertyui87651234';
-    if ($key !== $expectedKey) {
+    $order = $query->where('aes_key', trim($key))->first();
+
+    if (!$order) {
         return response()->json([
             'success' => false,
             'is_valid' => false,
-            'message' => '❌ Kunci AES 16-karakter SALAH! Dekripsi ditolak. Data tetap terkunci.'
-        ], 403);
+            'message' => '❌ Kunci AES 16-karakter SALAH atau pesanan tidak ditemukan!'
+        ], 404);
     }
+
     return response()->json([
         'success' => true,
         'is_valid' => true,
-        'message' => '✓ Kunci AES 16-karakter VALID! Data pesanan berhasil didekripsi.',
+        'message' => '✓ Kunci AES 16-karakter VALID! Data pesanan berhasil ditemukan dan didekripsi.',
         'data' => [
+            'id' => $order->id,
             'kode_pesanan' => $order->kode_pesanan,
             'aes_key' => $order->aes_key,
             'customer_name' => $order->customer_name,
             'customer_phone' => $order->customer_phone,
             'alamat' => $order->alamat,
             'catatan' => $order->catatan,
+            'tanggal_ambil' => $order->tanggal_ambil?->format('Y-m-d'),
             'total_price' => (float) $order->total_price,
             'status' => $order->status,
             'payment_status' => $order->payment_status,
+            'encryption_info' => $order->encryption_info,
         ]
+    ]);
+});
+
+// Lacak Pesanan Langsung Hanya Menggunakan Kunci AES 16-Karakter
+Route::get('/orders/by-key/{key}', function (string $key) {
+    if (strlen(trim($key)) !== 16) {
+        return response()->json(['success' => false, 'message' => 'Panjang Kunci AES wajib tepat 16 karakter (128-bit)!'], 422);
+    }
+    $order = \App\Models\Order::where('aes_key', trim($key))->first();
+    if (!$order) {
+        return response()->json(['success' => false, 'message' => 'Pesanan dengan Kunci AES ini tidak ditemukan.'], 404);
+    }
+    return response()->json([
+        'success' => true,
+        'message' => 'Pesanan berhasil ditemukan via Kunci AES.',
+        'data' => new \App\Http\Resources\OrderResource($order)
     ]);
 });
 

@@ -132,12 +132,14 @@ class OrderNotificationTest extends TestCase
         $fakeNotifier = new FakeOrderNotifier();
         $this->app->instance(OrderNotifier::class, $fakeNotifier);
 
+        $productId = \App\Models\Product::first()->id;
+
         $response = $this->postJson('/api/orders', [
             'customer_name' => 'Budi Testing',
             'customer_phone' => '089988776655',
             'alamat' => 'Jl. Testing No. 8',
             'items' => [
-                ['product_id' => 1, 'qty' => 1],
+                ['product_id' => $productId, 'qty' => 1],
             ],
         ]);
 
