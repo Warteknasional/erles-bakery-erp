@@ -16,6 +16,7 @@ class OrderStoreRequest extends FormRequest
         return [
             'customer_name' => ['required', 'string', 'max:255'],
             'customer_phone' => ['required', 'string', 'max:20'],
+            'aes_key' => ['nullable', 'string', 'size:16'],
             'alamat' => ['nullable', 'string'],
             'catatan' => ['nullable', 'string'],
             'tanggal_ambil' => ['nullable', 'date'],

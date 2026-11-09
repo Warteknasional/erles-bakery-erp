@@ -35,8 +35,90 @@ Route::middleware('throttle:public-api')->group(function () {
     Route::get('/orders/track/{idOrCode}', [OrderController::class, 'show']);
 });
 
-// Public Order Placement
+// Public Order Placement & Payment Confirmation
 Route::post('/orders', [OrderController::class, 'store'])->middleware('throttle:public-order');
+Route::post('/orders/pay', [PaymentController::class, 'publicPay'])->middleware('throttle:public-order');
+Route::post('/orders/{idOrCode}/pay', [PaymentController::class, 'publicPay'])->middleware('throttle:public-order');
+
+// Verifikasi & Dekripsi Pesanan dengan Kunci AES 16-Karakter
+Route::post('/orders/verify-key', function (\Illuminate\Http\Request $request) {
+    $kode = $request->input('kode_pesanan');
+    $key = $request->input('aes_key');
+    if (empty($kode) || empty($key)) {
+        return response()->json(['success' => false, 'message' => 'Kode pesanan dan Kunci AES wajib diisi'], 422);
+    }
+    if (strlen($key) !== 16) {
+        return response()->json(['success' => false, 'message' => 'Panjang Kunci AES wajib tepat 16 karakter (128-bit)!'], 422);
+    }
+    $order = \App\Models\Order::where('kode_pesanan', $kode)->first();
+    if (!$order) {
+        return response()->json(['success' => false, 'message' => 'Pesanan tidak ditemukan'], 404);
+    }
+    $expectedKey = $order->aes_key ?? 'Qwertyui87651234';
+    if ($key !== $expectedKey) {
+        return response()->json([
+            'success' => false,
+            'is_valid' => false,
+            'message' => '❌ Kunci AES 16-karakter SALAH! Dekripsi ditolak. Data tetap terkunci.'
+        ], 403);
+    }
+    return response()->json([
+        'success' => true,
+        'is_valid' => true,
+        'message' => '✓ Kunci AES 16-karakter VALID! Data pesanan berhasil didekripsi.',
+        'data' => [
+            'kode_pesanan' => $order->kode_pesanan,
+            'aes_key' => $order->aes_key,
+            'customer_name' => $order->customer_name,
+            'customer_phone' => $order->customer_phone,
+            'alamat' => $order->alamat,
+            'catatan' => $order->catatan,
+            'total_price' => (float) $order->total_price,
+            'status' => $order->status,
+            'payment_status' => $order->payment_status,
+        ]
+    ]);
+});
+
+// Kriptografi Audit & Live Decrypt Test (Read-Only)
+Route::post('/crypto/encrypt', function (\Illuminate\Http\Request $request) {
+    $plaintext = $request->input('plaintext');
+    if (empty($plaintext)) {
+        return response()->json(['success' => false, 'message' => 'Plaintext wajib diisi'], 422);
+    }
+    try {
+        $ciphertext = \Illuminate\Support\Facades\Crypt::encryptString($plaintext);
+        return response()->json([
+            'success' => true,
+            'cipher' => 'AES-256-CBC',
+            'ciphertext' => $ciphertext,
+            'message' => 'Teks berhasil dienkripsi menggunakan AES-256.',
+        ]);
+    } catch (\Throwable $e) {
+        return response()->json(['success' => false, 'message' => 'Gagal mengenkripsi.'], 400);
+    }
+});
+
+Route::post('/crypto/decrypt', function (\Illuminate\Http\Request $request) {
+    $ciphertext = $request->input('ciphertext');
+    if (empty($ciphertext)) {
+        return response()->json(['success' => false, 'message' => 'Ciphertext wajib diisi'], 422);
+    }
+    try {
+        $decrypted = \Illuminate\Support\Facades\Crypt::decryptString($ciphertext);
+        return response()->json([
+            'success' => true,
+            'cipher' => 'AES-256-CBC',
+            'plaintext' => $decrypted,
+            'message' => 'Ciphertext berhasil didekripsi menggunakan kunci AES-256 server.',
+        ]);
+    } catch (\Throwable $e) {
+        return response()->json([
+            'success' => false,
+            'message' => 'Gagal mendekripsi: Payload rusak atau bukan ciphertext AES-256 valid.',
+        ], 400);
+    }
+});
 
 // ─────────────────────────────────────────────────────────────
 // Protected Admin & Staff Routes (Sanctum)

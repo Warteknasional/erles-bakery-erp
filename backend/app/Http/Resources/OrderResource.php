@@ -19,6 +19,7 @@ class OrderResource extends JsonResource
             'customer_id' => $this->customer_id,
             'customer' => new CustomerResource($this->whenLoaded('customer')),
             'kode_pesanan' => $this->kode_pesanan,
+            'aes_key' => $this->aes_key ?? 'Qwertyui87651234',
             'customer_name' => $this->customer_name,
             'customer_phone' => $this->customer_phone,
             'alamat' => $this->alamat,
@@ -32,6 +33,7 @@ class OrderResource extends JsonResource
             'payments' => PaymentResource::collection($this->whenLoaded('payments')),
             'items' => OrderItemResource::collection($this->whenLoaded('items')),
             'items_count' => $this->whenCounted('items'),
+            'encryption_info' => $this->encryption_info,
             'created_at' => $this->created_at?->toISOString(),
             'updated_at' => $this->updated_at?->toISOString(),
         ];

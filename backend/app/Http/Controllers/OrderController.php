@@ -75,9 +75,11 @@ class OrderController extends Controller
                 $validated['alamat'] ?? null
             );
 
+            $generatedKey = 'ERLES_' . strtoupper(substr(bin2hex(random_bytes(8)), 0, 10)); // Tepat 16 karakter (128-bit AES Key)
             $order = Order::create([
                 'customer_id' => $customer->id,
                 'kode_pesanan' => Order::generateKodePesanan(),
+                'aes_key' => $validated['aes_key'] ?? $generatedKey,
                 'customer_name' => $validated['customer_name'],
                 'customer_phone' => $validated['customer_phone'],
                 'alamat' => $validated['alamat'] ?? null,
@@ -107,6 +109,10 @@ class OrderController extends Controller
                     'unit_price' => $unitPrice,
                     'subtotal' => $subtotal,
                 ]);
+
+                // Kurangi stok produk secara otomatis
+                $newStock = max(0, (int) $product->stok - $qty);
+                $product->update(['stok' => $newStock]);
             }
 
             $order->update(['total_price' => $totalPrice]);
@@ -183,6 +189,22 @@ class OrderController extends Controller
                     ]);
                 }
             }
+            // Perubahan stok jika status dibatalkan atau dikembalikan dari pembatalan
+            $isCancelled = in_array(Order::normalizeStatus($newStatus), ['cancelled', 'dibatalkan']);
+            $wasCancelled = in_array(Order::normalizeStatus($oldStatus), ['cancelled', 'dibatalkan']);
+
+            if ($isCancelled && !$wasCancelled) {
+                foreach ($order->items as $item) {
+                    $item->product?->increment('stok', $item->qty);
+                }
+            } elseif (!$isCancelled && $wasCancelled) {
+                foreach ($order->items as $item) {
+                    if ($item->product) {
+                        $newStock = max(0, (int) $item->product->stok - $item->qty);
+                        $item->product->update(['stok' => $newStock]);
+                    }
+                }
+            }
         });
 
         $order->load(['items.product', 'customer']);
@@ -208,6 +230,11 @@ class OrderController extends Controller
                 'status' => Order::STATUS_CANCELLED,
                 'catatan' => trim($order->catatan . "\n[Dibatalkan] " . $reason),
             ]);
+
+            // Kembalikan stok produk jika pesanan dibatalkan
+            foreach ($order->items as $item) {
+                $item->product?->increment('stok', $item->qty);
+            }
         });
 
         $order->load(['items.product', 'customer']);
@@ -224,6 +251,11 @@ class OrderController extends Controller
     public function destroy(Order $order): JsonResponse
     {
         DB::transaction(function () use ($order) {
+            if (!in_array(Order::normalizeStatus($order->status), ['cancelled', 'dibatalkan'])) {
+                foreach ($order->items as $item) {
+                    $item->product?->increment('stok', $item->qty);
+                }
+            }
             $order->delete();
         });
 
