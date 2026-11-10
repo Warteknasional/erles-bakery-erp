@@ -79,7 +79,7 @@ class OrderController extends Controller
             $order = Order::create([
                 'customer_id' => $customer->id,
                 'kode_pesanan' => Order::generateKodePesanan(),
-                'aes_key' => $validated['aes_key'] ?? $generatedKey,
+                'aes_key' => !empty($validated['aes_key']) ? $validated['aes_key'] : $generatedKey,
                 'customer_name' => $validated['customer_name'],
                 'customer_phone' => $validated['customer_phone'],
                 'alamat' => $validated['alamat'] ?? null,
