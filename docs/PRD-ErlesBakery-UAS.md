@@ -3,16 +3,15 @@
 ## 1. Ringkasan Produk & Tujuan
 **Erles Bakery Publik** adalah aplikasi mobile Android (Kotlin, XML + ViewBinding, minSdk 26 / targetSdk 36) yang terintegrasi dengan sistem **Erles Bakery Micro ERP** (Laravel 13 + MySQL 8 + React Admin/Public + Firebase + Supabase Storage).
 
-Pada fase **UAS Pemrograman Mobile Lanjut**, aplikasi diperluas dari versi UTS dengan menambahkan fitur-fitur strategis yang relevan terhadap proses bisnis pemesanan bakery dan menyempurnakan fitur inti agar mencapai target **Paket Aman UAS (70% Teknis + 30% Laporan = 100%)**:
-- **Baru:** Jetpack **CameraX** (foto bukti bayar dengan bingkai panduan & real-time QR Scanner), **WebView** (portal web resmi & info toko terintegrasi), dan **LLM / Gemini AI** (asisten konsultasi roti/kue & pembuat teks kartu ucapan otomatis).
+Pada fase **UAS Pemrograman Mobile Lanjut**, aplikasi diperluas dari versi UTS dengan menambahkan fitur-fitur strategis yang relevan terhadap proses bisnis pemesanan bakery dan menyempurnakan fitur inti:
+- **Baru:** **WebView** (portal web resmi `https://webprofile-erles-bakery.netlify.app` & info toko terintegrasi) dan **LLM / Gemini AI** (`gemini-3.5-flash-lite` sebagai asisten konsultasi roti/kue dengan pembatasan topik khusus Erles Bakery & pembuat teks kartu ucapan otomatis).
 - **Penyempurnaan:** **OpenStreetMaps** (Polygon zona pengantaran Kota Kediri + Routing jalan raya OSRM), **AES Encryption/Decryption** pada data master & transaksi (MySQL + SQLite lokal), serta **Kotlin Coroutines (`Dispatchers.IO` / `Dispatchers.Main`)** pada seluruh operasi `insert`, `update`, `delete`, dan `select` database lokal.
 
 ---
 
 ## 2. Pengguna Target & Masalah yang Diselesaikan
 - **Pelanggan Erles Bakery (Mobile App):**
-  - Kesulitan memilih roti/kue yang sesuai acara atau budget dari katalog yang banyak → diselesaikan oleh **Erles AI Assistant (Gemini AI)** dan **WebView Katalog/Info Promo**.
-  - Foto bukti transfer sering miring/terpotong dan harus berpindah ke aplikasi kamera bawaan HP; pelacakan nota masih perlu mengetik kode/kunci AES panjang → diselesaikan oleh **CameraX** (capture berbingkai + real-time QR scanner).
+  - Kesulitan memilih roti/kue yang sesuai acara atau budget dari katalog yang banyak → diselesaikan oleh **Erles AI Assistant (Gemini AI)** dan **WebView Portal Web Resmi**.
   - Tidak tahu apakah alamat berada dalam jangkauan kurir toko dan rute jalan raya sebenarnya → diselesaikan oleh **OSM Polygon Zona Pengantaran + OSRM Road Routing**.
   - Keamanan data pribadi pelanggan di database lokal maupun server dan kelancaran UI tanpa freeze → diselesaikan oleh **AES Encryption (Master & Transaksi)** dan **Coroutines pada seluruh CRUD DB**.
 
@@ -31,10 +30,9 @@ Pada fase **UAS Pemrograman Mobile Lanjut**, aplikasi diperluas dari versi UTS d
 3. Jika mencentang **Kartu Ucapan**, pelanggan dapat menekan **✨ Buat Ucapan AI** untuk mengisi kalimat ucapan otomatis via Gemini AI ke kolom catatan pesanan.
 4. Saat konfirmasi pesanan, data order dikirim ke Laravel API (dienkripsi AES-256-CBC di MySQL termasuk data master `Customer`) dan disimpan ke SQLite lokal dengan enkripsi AES pada kolom sensitif melalui `Dispatchers.IO`.
 
-### 3.3 Pelacakan, Real-Time QR Scan & Bukti Bayar CameraX, serta Rute Jalan OSM
-1. Di `TrackingFragment`, pelanggan dapat menekan **📷 Scan QR** untuk membuka **CameraX (`QR_SCAN` mode)** dan mengarahkan kamera ke QR Code tiket kasir/nota agar langsung terisi dan terlacak secara real-time tanpa menekan tombol foto.
-2. Untuk mengunggah bukti transfer via kamera, pelanggan memilih **Kamera Langsung (CameraX)** → terbuka **`CameraXActivity` (`PROOF_CAPTURE` mode)** dengan live preview, bingkai panduan struk, tombol Flash, switch kamera, dan preview hasil sebelum diunggah ke **Supabase Storage**.
-3. Saat melihat peta rute kurir (`showDeliveryRouteMapDialog`), OSM menampilkan **Polygon zona toko**, **Marker asal & tujuan**, serta **Polyline rute jalan raya nyata** dari OSRM API (fallback ke polyline standar jika offline) beserta jarak tempuh.
+### 3.3 Pelacakan, Bukti Bayar, & Rute Jalan OSM
+1. Di `TrackingFragment`, pelanggan dapat melacak pesanan dengan Kunci AES 16-karakter dan mengunggah bukti pembayaran via Kamera HP (`TakePicture` + `FileProvider`) atau Galeri ke **Supabase Storage**.
+2. Saat melihat peta rute kurir (`showDeliveryRouteMapDialog`), OSM menampilkan **Polygon zona toko**, **Marker asal & tujuan**, serta **Polyline rute jalan raya nyata** dari OSRM API (fallback ke polyline standar jika offline) beserta jarak tempuh.
 
 ---
 
@@ -43,16 +41,16 @@ Pada fase **UAS Pemrograman Mobile Lanjut**, aplikasi diperluas dari versi UTS d
 ### 4.1 In-Scope (Dikerjakan pada Fase Ini)
 | ID | Fitur UAS (Bobot) | Implementasi Teknis |
 |---|---|---|
-| **F-01** | **#12 CameraX (7%)** | `CameraXActivity` menggunakan `androidx.camera` (`camera-core`, `camera-camera2`, `camera-lifecycle`, `camera-view`) dengan 2 mode: (1) Foto bukti bayar berbingkai panduan + flash + flip + preview, (2) Real-time QR Scanner menggunakan `ImageAnalysis` + ZXing `MultiFormatReader`. |
 | **F-02** | **#9 WebView (5%)** | `WebViewActivity` dengan `WebViewClient`, `WebChromeClient` + `ProgressBar`, navigasi Back/Forward/Refresh, memuat portal web resmi (`https://webprofile-erles-bakery.netlify.app`) + fallback halaman HTML lokal di `assets/erles_web_info.html`. |
-| **F-03** | **#14 LLM / Gemini AI (6%)** | `GeminiService` (REST API `generativelanguage.googleapis.com` via Coroutine `Dispatchers.IO`), `GeminiAssistantActivity` (chat rekomendasi roti/kue berbasis katalog nyata), dan tombol generator ucapan di `CheckoutActivity`. API Key dikonfigurasi aman via `local.properties` (`GEMINI_API_KEY`) → `BuildConfig` + opsi input runtime di pengaturan. |
+| **F-03** | **#14 LLM / Gemini AI (6%)** | `GeminiService` (REST API `generativelanguage.googleapis.com` model `gemini-3.5-flash-lite` via Coroutine `Dispatchers.IO` dengan guardrail khusus Erles Bakery), `GeminiAssistantActivity` (chat rekomendasi roti/kue berbasis katalog nyata), dan tombol generator ucapan di `CheckoutActivity`. API Key dikonfigurasi aman via `local.properties` (`GEMINI_API_KEY`) → `BuildConfig` + opsi input runtime di pengaturan. |
 | **F-04** | **#8 OpenStreetMaps (7%)** | Penambahan `Polygon` area layanan pengantaran Kota Kediri dan `Polyline` rute jalan raya via OSRM API (asinkron via Coroutine) di `CheckoutActivity` dan `TrackingFragment`. |
 | **F-05** | **#10 AES Master & Transaksi (10%)** | Enkripsi `SafeEncrypted` pada kolom `address` & `notes` model master `Customer.php` di Laravel/MySQL (melengkapi `Order.php`), serta enkripsi AES (`AesPertemuan11`) pada field sensitif `orders_history` di SQLite lokal (`CartDatabaseHelper.kt`). |
 | **F-06** | **#11 Threads – Coroutine CRUD DB (10%)** | Fungsi `suspend` berbasis `withContext(Dispatchers.IO)` untuk seluruh `insert`, `update`, `delete`, dan `select` di `CartDatabaseHelper.kt` dan pemanggilannya via `lifecycleScope` di seluruh Activity/Fragment. |
 
 ### 4.2 Out-of-Scope (Sementara Tidak Dikerjakan)
 - **#2 Aplikasi IoT (5%):** Tidak disertakan karena tidak ada perangkat keras IoT fisik yang terhubung.
-- **#13 TensorFlow Lite (5%):** Ditunda dari paket fase ini (dapat ditambahkan kemudian jika dibutuhkan nilai ekstra di atas 100%).
+- **#12 CameraX (7%):** Dikeluarkan atas keputusan pengguna karena dinilai terlalu memaksakan di alur pelacakan (tetap memakai kamera bawaan + Galeri dari UTS).
+- **#13 TensorFlow Lite (5%):** Ditunda dari paket fase ini.
 - **#15 Laporan Final & PPT (30%):** Dokumen `LAPORAN_UTS.md` perlu diperbarui menjadi Laporan UAS setelah seluruh fitur di atas selesai dan teruji.
 
 ---
@@ -62,30 +60,26 @@ Pada fase **UAS Pemrograman Mobile Lanjut**, aplikasi diperluas dari versi UTS d
 | Kondisi Kegagalan / Risiko | Penanganan yang Wajib Ada |
 |---|---|
 | **Gemini API Key belum diisi / kuota habis / offline** | Aplikasi tidak crash; menampilkan pesan ramah dan opsi untuk mengisi API Key sementara melalui menu pengaturan atau memakai saran ucapan lokal. |
-| **Web publik (`localhost:5173`) sedang tidak aktif saat demo** | `WebViewActivity` menyediakan tombol/fallback otomatis ke halaman info & katalog HTML lokal (`file:///android_asset/erles_web_info.html`) sehingga WebView tetap berfungsi 100%. |
+| **Portal web (`webprofile-erles-bakery.netlify.app`) tidak dapat diakses saat offline** | `WebViewActivity` menyediakan tombol/fallback otomatis ke halaman info & katalog HTML lokal (`file:///android_asset/erles_web_info.html`) sehingga WebView tetap berfungsi 100%. |
 | **Izin kamera ditolak oleh pengguna** | Menampilkan penjelasan izin kamera dan fallback ke galeri atau pembatalan yang aman tanpa force close. |
 | **OSRM routing server timeout / perangkat offline** | Fallback mulus ke polyline rute standar 3 titik dan menampilkan estimasi jarak garis lurus (*Haversine*). |
 | **Record SQLite / MySQL lama berisi plaintext (sebelum AES aktif)** | `AesPertemuan11` dan `SafeEncrypted` melakukan fallback aman mengembalikan nilai asli apabila dekripsi mendeteksi record lama belum terenkripsi. |
-| **Aturan Dependensi (`ROADMAP.md`)** | Penambahan dependensi CameraX di `app/build.gradle.kts` disertai komentar fungsi & nomor poin UAS, serta telah dikonfirmasi oleh pengguna. |
 
 ---
 
 ## 6. Kriteria Penerimaan Terukur (Observable Acceptance Criteria)
 1. **Build Hijau:** Proyek Android berhasil dikompilasi tanpa error menggunakan `./gradlew assembleDebug`.
-2. **CameraX (7%):**
-   - Dari `TrackingFragment`, memilih *Kamera Langsung* membuka `CameraXActivity` (bukan aplikasi kamera bawaan OS) dengan preview aktif, bingkai panduan, flash toggle, dan hasil foto dapat diunggah ke Supabase.
-   - Dari `TrackingFragment`, menekan *Scan QR* membuka `CameraXActivity` mode scan dan mendeteksi QR Code kode/kunci pesanan secara real-time lalu mengisi field pencarian otomatis.
-3. **WebView (5%):**
-   - Membuka menu Website Resmi memuat `WebViewActivity` dengan indikator loading progresif, navigasi internal berjalan tanpa melempar ke browser eksternal, dan halaman lokal fallback tampil sempurna bila server web publik tidak aktif.
-4. **Gemini AI (6%):**
-   - Di `GeminiAssistantActivity`, user dapat mengirim pertanyaan dan menerima respons dari Gemini API sesuai konteks produk Erles Bakery (atau pesan konfigurasi yang jelas jika API key belum diset).
+2. **WebView (5%):**
+   - Membuka menu Website Resmi memuat `WebViewActivity` ke `https://webprofile-erles-bakery.netlify.app` dengan indikator loading progresif, navigasi internal berjalan tanpa melempar ke browser eksternal, dan halaman lokal fallback tampil sempurna bila offline.
+3. **Gemini AI (6%):**
+   - Di `GeminiAssistantActivity`, user dapat mengirim pertanyaan dan menerima respons dari Gemini API sesuai konteks produk Erles Bakery, dan pertanyaan di luar topik Erles Bakery ditolak dengan sopan.
    - Di `CheckoutActivity`, tombol *Buat Ucapan AI* menghasilkan teks ucapan ke `etOrderNotes`.
-5. **OSM Polygon & Routing (7%):**
+4. **OSM Polygon & Routing (7%):**
    - Peta OSM di `CheckoutActivity` dan `TrackingFragment` menampilkan `Polygon` zona antar Kediri, `Marker` toko/pelanggan, dan `Polyline` rute jalan raya OSRM (atau fallback bila offline).
-6. **AES Master & Transaksi (10%):**
+5. **AES Master & Transaksi (10%):**
    - `Customer.php` mengenkripsi `address` dan `notes` di database MySQL tanpa memutus pencarian `findOrCreateByPhone()`.
    - `CartDatabaseHelper.kt` menyimpan `customer_name`, `customer_phone`, `alamat`, dan `catatan` di SQLite dalam bentuk terenkripsi AES dan mendekripsinya saat dibaca.
-7. **Threads – Coroutine CRUD DB (10%):**
+6. **Threads – Coroutine CRUD DB (10%):**
    - Seluruh operasi `insert`, `update`, `delete`, dan `select` ke `CartDatabaseHelper` di `MainActivity`, `MenuFragment`, `ProductDetailActivity`, `CartFragment`, `CheckoutActivity`, dan `TrackingFragment` dijalankan melalui Coroutine `Dispatchers.IO` dan memperbarui UI di `Dispatchers.Main`.
 
 ---
