@@ -4,7 +4,7 @@
 **Erles Bakery Publik** adalah aplikasi mobile Android (Kotlin, XML + ViewBinding, minSdk 26 / targetSdk 36) yang terintegrasi dengan sistem **Erles Bakery Micro ERP** (Laravel 13 + MySQL 8 + React Admin/Public + Firebase + Supabase Storage).
 
 Pada fase **UAS Pemrograman Mobile Lanjut**, aplikasi diperluas dari versi UTS dengan menambahkan fitur-fitur strategis yang relevan terhadap proses bisnis pemesanan bakery dan menyempurnakan fitur inti:
-- **Baru:** **WebView** (portal web resmi `https://webprofile-erles-bakery.netlify.app` & info toko terintegrasi) dan **LLM / Gemini AI** (`gemini-3.5-flash-lite` sebagai asisten konsultasi roti/kue dengan pembatasan topik khusus Erles Bakery & pembuat teks kartu ucapan otomatis).
+- **Baru:** **WebView** (portal web resmi `https://webprofile-erles-bakery.netlify.app` & info toko terintegrasi), **LLM / Gemini AI** (`gemini-3.5-flash-lite` sebagai asisten konsultasi roti/kue dengan pembatasan topik khusus Erles Bakery & pembuat teks kartu ucapan otomatis), dan **AI Model / TensorFlow Lite** (`bakery_predictor.tflite` offline untuk prediksi estimasi waktu penyiapan & rekomendasi produk pelengkap di keranjang).
 - **Penyempurnaan:** **OpenStreetMaps** (Polygon zona pengantaran Kota Kediri + Routing jalan raya OSRM), **AES Encryption/Decryption** pada data master & transaksi (MySQL + SQLite lokal), serta **Kotlin Coroutines (`Dispatchers.IO` / `Dispatchers.Main`)** pada seluruh operasi `insert`, `update`, `delete`, dan `select` database lokal.
 
 ---
@@ -46,11 +46,11 @@ Pada fase **UAS Pemrograman Mobile Lanjut**, aplikasi diperluas dari versi UTS d
 | **F-04** | **#8 OpenStreetMaps (7%)** | Penambahan `Polygon` area layanan pengantaran Kota Kediri dan `Polyline` rute jalan raya via OSRM API (asinkron via Coroutine) di `CheckoutActivity` dan `TrackingFragment`. |
 | **F-05** | **#10 AES Master & Transaksi (10%)** | Enkripsi `SafeEncrypted` pada kolom `address` & `notes` model master `Customer.php` di Laravel/MySQL (melengkapi `Order.php`), serta enkripsi AES (`AesPertemuan11`) pada field sensitif `orders_history` di SQLite lokal (`CartDatabaseHelper.kt`). |
 | **F-06** | **#11 Threads – Coroutine CRUD DB (10%)** | Fungsi `suspend` berbasis `withContext(Dispatchers.IO)` untuk seluruh `insert`, `update`, `delete`, dan `select` di `CartDatabaseHelper.kt` dan pemanggilannya via `lifecycleScope` di seluruh Activity/Fragment. |
+| **F-07** | **#13 AI Model / TensorFlow Lite (5%)** | Model neural network multi-task `assets/bakery_predictor.tflite` (dilatih via `scripts/train_bakery_tflite.py` dengan TensorFlow 2.22.0) dan dijalankan lewat `BakeryTflitePredictor` (`org.tensorflow:tensorflow-lite:2.16.1`) di `CartFragment` untuk memprediksi waktu penyiapan pesanan (menit) dan rekomendasi pelengkap secara offline. |
 
 ### 4.2 Out-of-Scope (Sementara Tidak Dikerjakan)
 - **#2 Aplikasi IoT (5%):** Tidak disertakan karena tidak ada perangkat keras IoT fisik yang terhubung.
 - **#12 CameraX (7%):** Dikeluarkan atas keputusan pengguna karena dinilai terlalu memaksakan di alur pelacakan (tetap memakai kamera bawaan + Galeri dari UTS).
-- **#13 TensorFlow Lite (5%):** Ditunda dari paket fase ini.
 - **#15 Laporan Final & PPT (30%):** Dokumen `LAPORAN_UTS.md` perlu diperbarui menjadi Laporan UAS setelah seluruh fitur di atas selesai dan teruji.
 
 ---
@@ -81,6 +81,8 @@ Pada fase **UAS Pemrograman Mobile Lanjut**, aplikasi diperluas dari versi UTS d
    - `CartDatabaseHelper.kt` menyimpan `customer_name`, `customer_phone`, `alamat`, dan `catatan` di SQLite dalam bentuk terenkripsi AES dan mendekripsinya saat dibaca.
 6. **Threads – Coroutine CRUD DB (10%):**
    - Seluruh operasi `insert`, `update`, `delete`, dan `select` ke `CartDatabaseHelper` di `MainActivity`, `MenuFragment`, `ProductDetailActivity`, `CartFragment`, `CheckoutActivity`, dan `TrackingFragment` dijalankan melalui Coroutine `Dispatchers.IO` dan memperbarui UI di `Dispatchers.Main`.
+7. **AI Model / TensorFlow Lite (5%):**
+   - Di `CartFragment`, saat keranjang berisi produk, kartu *Prediksi TensorFlow Lite* tampil menampilkan estimasi waktu penyiapan (menit) dan rekomendasi produk pelengkap dari `bakery_predictor.tflite`, dan tombol `+ Tambah` menambahkan item tersebut ke keranjang secara real-time.
 
 ---
 
