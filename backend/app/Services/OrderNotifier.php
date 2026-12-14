@@ -61,11 +61,17 @@ class OrderNotifier
                 return false;
             }
 
+            $httpClient = new \GuzzleHttp\Client([
+                'timeout' => 3.0,
+                'connect_timeout' => 2.0,
+            ]);
+            $httpHandler = \Google\Auth\HttpHandler\HttpHandlerFactory::build($httpClient);
+
             $credentials = new ServiceAccountCredentials(
                 ['https://www.googleapis.com/auth/datastore'],
                 $credPath
             );
-            $token = $credentials->fetchAuthToken();
+            $token = $credentials->fetchAuthToken($httpHandler);
             $accessToken = $token['access_token'] ?? null;
 
             if (!$accessToken) {
